@@ -1,0 +1,45 @@
+"""Konfiguracja bota wczytywana ze zmiennych środowiskowych (plik .env)."""
+from __future__ import annotations
+
+import os
+from dataclasses import dataclass
+
+from dotenv import load_dotenv
+
+load_dotenv()
+
+
+def _get_int(name: str) -> int | None:
+    value = os.getenv(name)
+    if not value:
+        return None
+    try:
+        return int(value)
+    except ValueError as exc:  # pragma: no cover - błąd konfiguracji
+        raise RuntimeError(f"Zmienna {name} musi być liczbą (ID), a jest: {value!r}") from exc
+
+
+@dataclass(frozen=True)
+class Config:
+    token: str
+    # Kanał, na który trafiają zgłoszenia do zatwierdzenia przez adminów.
+    admin_channel_id: int | None
+    # Rola, która może zatwierdzać/odrzucać zgłoszenia i używać /zrobplik.
+    # Jeśli nie ustawiona, wystarczy uprawnienie "Zarządzanie serwerem".
+    admin_role_id: int | None
+    # Ograniczenie komend do jednego serwera (szybsza synchronizacja) - opcjonalne.
+    guild_id: int | None
+
+    @classmethod
+    def load(cls) -> "Config":
+        token = os.getenv("DISCORD_TOKEN")
+        if not token:
+            raise RuntimeError(
+                "Brak DISCORD_TOKEN. Ustaw go w pliku .env (skopiuj .env.example)."
+            )
+        return cls(
+            token=token,
+            admin_channel_id=_get_int("ADMIN_CHANNEL_ID"),
+            admin_role_id=_get_int("ADMIN_ROLE_ID"),
+            guild_id=_get_int("GUILD_ID"),
+        )
