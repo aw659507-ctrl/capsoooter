@@ -48,6 +48,8 @@ class Config:
     # Można podać wiele ID po przecinku. Jeśli puste, wystarczy uprawnienie
     # "Zarządzanie serwerem".
     admin_role_ids: frozenset[int]
+    # Rola, która może używać /whitelista. Jeśli puste, może każdy.
+    whitelist_role_id: int | None
     # Ograniczenie komend do jednego serwera (szybsza synchronizacja) - opcjonalne.
     guild_id: int | None
 
@@ -62,5 +64,6 @@ class Config:
             token=token,
             admin_channel_id=_get_int("ADMIN_CHANNEL_ID"),
             admin_role_ids=_get_int_set("ADMIN_ROLE_ID"),
+            whitelist_role_id=_get_int("WHITELIST_ROLE_ID"),
             guild_id=_get_int("GUILD_ID"),
         )

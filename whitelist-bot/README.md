@@ -50,6 +50,7 @@ python bot.py
 | `DISCORD_TOKEN`    | tak      | Token bota.                                                          |
 | `ADMIN_CHANNEL_ID` | tak      | ID kanału, na który trafiają zgłoszenia.                            |
 | `ADMIN_ROLE_ID`    | nie      | ID ról mogących zatwierdzać i używać `/zrobplik`. Można podać wiele po przecinku (`111,222`). |
+| `WHITELIST_ROLE_ID`| nie      | ID roli, która może używać `/whitelista`. Puste = każdy.            |
 | `GUILD_ID`         | nie      | ID serwera — komendy zsynchronizują się natychmiast tylko na nim.   |
 
 ID kanału/roli/serwera skopiujesz włączając w Discordzie **Ustawienia →
