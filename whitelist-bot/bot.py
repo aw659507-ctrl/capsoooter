@@ -36,12 +36,20 @@ class WhitelistBot(discord.Client):
         # Widok trwały - przyciski działają nawet po restarcie bota.
         self.add_view(ApprovalView(self))
         register_commands(self)
-        if self.config.guild_id:
-            guild = discord.Object(id=self.config.guild_id)
-            self.tree.copy_global_to(guild=guild)
-            await self.tree.sync(guild=guild)
-        else:
-            await self.tree.sync()
+        try:
+            if self.config.guild_id:
+                guild = discord.Object(id=self.config.guild_id)
+                self.tree.copy_global_to(guild=guild)
+                await self.tree.sync(guild=guild)
+            else:
+                await self.tree.sync()
+        except discord.Forbidden:
+            log.error(
+                "Nie udało się zarejestrować komend (403 Missing Access). "
+                "Zaproś bota ponownie z zakresem 'applications.commands' "
+                "i upewnij się, że GUILD_ID wskazuje serwer, na którym bot jest obecny."
+            )
+            raise
 
     async def on_ready(self) -> None:
         log.info("Zalogowano jako %s (id=%s)", self.user, self.user and self.user.id)
@@ -53,9 +61,18 @@ def is_admin(bot: WhitelistBot, member: discord.abc.User | discord.Member) -> bo
         return False
     if member.guild_permissions.manage_guild or member.guild_permissions.administrator:
         return True
-    if bot.config.admin_role_id:
-        return any(role.id == bot.config.admin_role_id for role in member.roles)
+    if bot.config.admin_role_ids:
+        return any(role.id in bot.config.admin_role_ids for role in member.roles)
     return False
+
+
+def can_use_whitelista(bot: WhitelistBot, member: discord.abc.User | discord.Member) -> bool:
+    """Czy użytkownik może użyć /whitelista (rola z WHITELIST_ROLE_ID, jeśli ustawiona)."""
+    if bot.config.whitelist_role_id is None:
+        return True
+    if not isinstance(member, discord.Member):
+        return False
+    return any(role.id == bot.config.whitelist_role_id for role in member.roles)
 
 
 def build_request_embed(nick: str, requester: discord.abc.User, status: str | None = None) -> discord.Embed:
@@ -132,6 +149,12 @@ def register_commands(bot: WhitelistBot) -> None:
     @bot.tree.command(name="whitelista", description="Zgłoś swój nick z Minecraft do whitelisty.")
     @app_commands.describe(nick="Twój nick w grze (3-16 znaków: litery, cyfry, _).")
     async def whitelista(interaction: discord.Interaction, nick: str) -> None:
+        if not can_use_whitelista(bot, interaction.user):
+            await interaction.response.send_message(
+                "Nie masz uprawnień, aby zgłaszać nick do whitelisty.", ephemeral=True
+            )
+            return
+
         nick = nick.strip()
         if not NICK_PATTERN.match(nick):
             await interaction.response.send_message(
